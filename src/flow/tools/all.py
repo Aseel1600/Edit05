@@ -13,6 +13,7 @@ from flow.tools import (  # noqa: F401  (import for registration side-effects)
     flow_native,
     generate,
     media_mgmt,
+    product_shots,
     text_tools,
     timeline_advanced,
     timeline_edit,

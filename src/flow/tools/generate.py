@@ -9,11 +9,13 @@ exception — it lands a ready asset immediately.
 
 from __future__ import annotations
 
+from flow.shot_presets import lock_negative, lock_prompt
 from flow.store.frames import seconds_to_frames
 from flow.store.media import GenerationStatus, MediaAsset, MediaType
 from flow.store.models import Clip, ClipStatus
 from flow.tools import result
 from flow.tools.context import ToolContext
+from flow.tools.product_shots import local_still, start_frame_b64
 from flow.tools.registry import tool
 
 
@@ -30,7 +32,11 @@ def _pending_asset(ctx: ToolContext, mtype: MediaType, *, model: str, prompt: st
 
 @tool("generate_video", "Generate (or regenerate) a scene's video with Wan2.2/VACE. "
       "Pass scene_id to regenerate that scene in place; omit it to append a new "
-      "scene. Returns a job handle; status becomes 'ready' when the GPU finishes.",
+      "scene. Returns a job handle; status becomes 'ready' when the GPU finishes. "
+      "For product shots set motion_lock=true: the subject is then frozen (it must "
+      "not move, rotate, deform or reshape) and only the camera and lighting may "
+      "travel — pass master_still_ref to open on a crop of the approved product "
+      "photo so the artwork stays exact.",
       {"project_id": "string?",
        "prompt": "string",
        "model": {"type": "string", "optional": True, "default": "wan22"},
@@ -41,14 +47,25 @@ def _pending_asset(ctx: ToolContext, mtype: MediaType, *, model: str, prompt: st
        "scene_id": {"type": "string", "optional": True},
        "first_frame_ref": {"type": "string", "optional": True},
        "reference_images": {"type": "array", "items": "string", "optional": True},
-       "character_ids": {"type": "array", "items": "string", "optional": True}},
+       "character_ids": {"type": "array", "items": "string", "optional": True},
+       "motion_lock": {"type": "boolean", "optional": True, "default": False,
+                       "description": "freeze the subject; camera + lights only"},
+       "negative_prompt": {"type": "string", "optional": True,
+                           "description": "extra things to avoid (merged with the "
+                                          "frozen-subject negatives when motion_lock)"},
+       "master_still_ref": {"type": "string", "optional": True,
+                            "description": "media id or image path of the product "
+                                           "master; frame one is cropped from it"}},
       mutating=True, generates=True)
 def generate_video(ctx: ToolContext, args: dict) -> dict:
     p = ctx.project
     frames = seconds_to_frames(args.get("duration_s", 5), p.fps)
     model = args.get("model", "wan22")
     refs = args.get("reference_images", [])
-    asset = _pending_asset(ctx, MediaType.video, model=model, prompt=args["prompt"], refs=refs)
+    locked = bool(args.get("motion_lock"))
+    prompt = lock_prompt(args["prompt"], lock=locked)
+    negatives = lock_negative((args.get("negative_prompt",),), lock=locked)
+    asset = _pending_asset(ctx, MediaType.video, model=model, prompt=prompt, refs=refs)
 
     if args.get("scene_id"):
         clip = p.get_clip(args["scene_id"])
@@ -59,11 +76,13 @@ def generate_video(ctx: ToolContext, args: dict) -> dict:
                     out_frame=frames)
         p.clips.append(clip)
 
-    clip.visual_prompt = args["prompt"]
+    clip.visual_prompt = prompt
     clip.model = model
     clip.reference_images = refs
     clip.characters = args.get("character_ids", clip.characters)
     clip.first_frame_ref = args.get("first_frame_ref")
+    clip.motion_lock = locked
+    clip.negative_prompt = negatives if locked else (args.get("negative_prompt", "") or "")
     clip.source_media_id = asset.media_id
     clip.status = ClipStatus.generating
     asset.used_by = [clip.clip_id]
@@ -72,15 +91,27 @@ def generate_video(ctx: ToolContext, args: dict) -> dict:
     # background and write the real URL back to the store on completion.
     if ctx.services is not None and hasattr(ctx.services, "generate_video"):
         from flow.agent import jobs
+
+        # A locked shot never inherits the previous clip's last frame (that is
+        # how product geometry creeps); it pins to its own master still instead.
+        master = local_still(ctx, args.get("master_still_ref", ""))
+        first_frame_b64 = start_frame_b64(master) if master else None
+        mode = args.get("mode", "t2v")
+        if locked and first_frame_b64:
+            mode = "i2v"
         ctx.store.save(ctx.project)  # persist pending rows before the worker loads
         jobs.submit_video(
             ctx.services, ctx.store, ctx.project.project_id,
-            clip_id=clip.clip_id, media_id=asset.media_id, prompt=args["prompt"],
-            mode=args.get("mode", "t2v"), duration_s=int(args.get("duration_s", 5)),
+            clip_id=clip.clip_id, media_id=asset.media_id, prompt=prompt,
+            mode=mode, duration_s=int(args.get("duration_s", 5)),
             fps=ctx.project.fps,
+            negative_prompt=negatives, motion_lock=locked,
+            first_frame_b64=first_frame_b64,
         )
-    return result.ok(summary=f"queued {args.get('mode', 't2v')} for {clip.clip_id}",
-                     job_id=asset.media_id, clip_id=clip.clip_id, media_id=asset.media_id)
+    return result.ok(summary=f"queued {args.get('mode', 't2v')} for {clip.clip_id}"
+                     + (" (motion locked)" if locked else ""),
+                     job_id=asset.media_id, clip_id=clip.clip_id, media_id=asset.media_id,
+                     motion_lock=locked)
 
 
 @tool("generate_image", "Generate an image (keyframe, character reference, or title "

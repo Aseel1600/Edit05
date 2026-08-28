@@ -37,10 +37,14 @@ def _finish(store, project_id, *, media_id=None, clip_id=None, url=None,
 
 
 def _video_worker(service, store, project_id, clip_id, media_id, prompt, mode,
-                  resolution, duration_s, fps):
+                  resolution, duration_s, fps, negative_prompt="", motion_lock=False,
+                  first_frame_b64=None):
     try:
         out = service.generate_video(prompt, mode=mode, resolution=resolution,
-                                     duration_s=duration_s)
+                                     duration_s=duration_s,
+                                     negative_prompt=negative_prompt,
+                                     motion_lock=motion_lock,
+                                     first_frame_b64=first_frame_b64)
         _finish(store, project_id, media_id=media_id, clip_id=clip_id,
                 url=out["video_url"], last_frame=out.get("last_frame_url"),
                 duration_frames=duration_s * fps)
@@ -57,11 +61,20 @@ def _audio_worker(service, store, project_id, media_id, text, voice):
 
 
 def submit_video(service, store, project_id, *, clip_id, media_id, prompt,
-                 mode="t2v", resolution="480p", duration_s=5, fps=16) -> None:
+                 mode="t2v", resolution="480p", duration_s=5, fps=16,
+                 negative_prompt="", motion_lock=False,
+                 first_frame_b64=None) -> None:
+    """Queue one scene render.
+
+    ``motion_lock`` keeps the subject frozen (only camera + lighting may move) and
+    ``first_frame_b64`` pins frame one — for a locked shot, pass a crop of the
+    approved product master so the artwork cannot be redrawn.
+    """
     threading.Thread(
         target=_video_worker,
         args=(service, store, project_id, clip_id, media_id, prompt, mode,
-              resolution, duration_s, fps),
+              resolution, duration_s, fps, negative_prompt, motion_lock,
+              first_frame_b64),
         daemon=True,
     ).start()
 

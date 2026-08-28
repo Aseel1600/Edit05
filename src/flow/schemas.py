@@ -12,6 +12,15 @@ class Scene(BaseModel):
     camera: str = ""
     narration_segment: str = ""
     characters: list[str] = []
+    # --- motion lock (product photography) ---
+    # Freeze the subject: only camera + lighting may move. Implies a stronger
+    # prompt directive, motion-suppressing negatives, no cross-scene frame
+    # chaining, and a higher guidance scale. See flow.shot_presets.
+    motion_lock: bool = False
+    negative_prompt: str = ""
+    # Master product still used to derive the opening frame by cropping, so the
+    # artwork can never be redrawn by the model.
+    master_still: str | None = None
 
 
 class Character(BaseModel):

@@ -172,5 +172,58 @@ def deploy(
         raise typer.Exit(1)
 
 
+@app.command("shot-card")
+def shot_card(
+    preset: str = typer.Argument(
+        "tshirt_back_reveal", help="Locked shot preset (see --list)"
+    ),
+    list_presets: bool = typer.Option(False, "--list", help="List available presets"),
+    json_output: bool = typer.Option(
+        False, "--json", help="Emit the ready-to-send prompt/negative payload"
+    ),
+    save: str = typer.Option("", help="Also write the card to this markdown path"),
+) -> None:
+    """Print a motion-locked product shot card (frozen product, camera-only move).
+
+    The output is the exact wording to paste into a video model — positive prompt,
+    negatives, and the camera path with timings. Nothing about the product moves;
+    the reveal is done by pulling the camera backward.
+    """
+    import json
+
+    from flow.shot_presets import presets
+
+    table = {p.key: p for p in presets()}
+    if list_presets:
+        for key, p in table.items():
+            console.print(f"[bold cyan]{key}[/] — {p.title} ({p.duration_s}s)")
+        return
+
+    if preset not in table:
+        console.print(
+            f"[red]✗[/] unknown preset '{preset}'. "
+            f"available: {', '.join(sorted(table))}"
+        )
+        raise typer.Exit(1)
+
+    p = table[preset]
+    if json_output:
+        console.print_json(json.dumps({
+            "prompt": p.positive_prompt(),
+            "negative_prompt": p.negative_prompt(),
+            "duration_s": p.duration_s,
+            **p.motion_budget(),
+        }))
+        return
+
+    card = p.storyboard()
+    console.print(card)
+    if save:
+        from pathlib import Path
+
+        Path(save).write_text(card + "\n")
+        console.print(f"[green]✓[/] wrote {save}")
+
+
 if __name__ == "__main__":
     app()

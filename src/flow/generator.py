@@ -11,6 +11,12 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from flow.config import Config
 from flow.schemas import GeneratedClip, ShotList
+from flow.shot_presets import (
+    LOCKED_GUIDANCE_SCALE,
+    MASTER_START_ZOOM,
+    build_scene_prompt,
+    lock_negative,
+)
 from flow.validation import detect_black_frames, validate_clip
 
 console = Console()
@@ -27,7 +33,13 @@ class Generator:
         self.clip_dir = Path(tempfile.mkdtemp(prefix="flow_clips_"))
 
     def generate_scenes(self, shot_list: ShotList) -> list[GeneratedClip]:
-        """Generate video clips for all scenes with frame conditioning."""
+        """Generate video clips for all scenes with frame conditioning.
+
+        Motion-locked scenes never inherit the previous clip's last frame —
+        chaining is exactly how product geometry creeps from scene to scene. A
+        locked scene anchors only on its own master still (cropped to the opening
+        framing), or on nothing at all when no master was supplied.
+        """
         clips: list[GeneratedClip] = []
         last_frame_path: str | None = None
 
@@ -44,6 +56,13 @@ class Generator:
                     description=f"Scene {scene.id}/{len(shot_list.scenes)}",
                 )
 
+                if scene.motion_lock:
+                    # Never inherit the previous clip's tail: that is how
+                    # product geometry creeps. Anchor on the master still only.
+                    first_frame = self._master_frame(scene)
+                else:
+                    first_frame = last_frame_path
+
                 clip = self._generate_with_retry(
                     scene_id=scene.id,
                     prompt=scene.visual_prompt,
@@ -53,13 +72,33 @@ class Generator:
                         for c in scene.characters
                         if c in shot_list.characters
                     ],
-                    first_frame_path=last_frame_path,
+                    first_frame_path=first_frame,
+                    negative_prompt=scene.negative_prompt,
+                    motion_lock=scene.motion_lock,
                 )
                 clips.append(clip)
-                last_frame_path = clip.last_frame_path
+                last_frame_path = None if scene.motion_lock else clip.last_frame_path
                 progress.advance(task)
 
         return clips
+
+    def _master_frame(self, scene) -> str | None:
+        """Crop the scene's product master still into the opening frame.
+
+        Returns ``None`` when the scene has no master still, so the caller can
+        fall back to whatever conditioning it already had.
+        """
+        if not getattr(scene, "master_still", None):
+            return None
+        from flow.keyframes import crop_master_to_frame
+
+        out = self.clip_dir / f"scene_{scene.id:03d}_master_start.png"
+        try:
+            crop_master_to_frame(scene.master_still, out, zoom=MASTER_START_ZOOM)
+        except (FileNotFoundError, RuntimeError) as exc:
+            console.print(f"    ⚠ Scene {scene.id}: master still unusable ({exc})")
+            return None
+        return str(out)
 
     def generate_clip(
         self,
@@ -69,6 +108,8 @@ class Generator:
         camera: str = "",
         characters: list | None = None,
         first_frame_path: str | None = None,
+        negative_prompt: str = "",
+        motion_lock: bool = False,
     ) -> GeneratedClip:
         """Generate a single scene clip (public, scene-level API).
 
@@ -78,6 +119,10 @@ class Generator:
         ``first_frame_path`` (e.g. the previous clip's ``last_frame_path``) to
         chain seamlessly via i2v conditioning; the returned clip carries its own
         ``last_frame_path`` to feed into the next scene.
+
+        ``motion_lock=True`` freezes the subject: the prompt gains the
+        frozen-product directive, the negatives gain the motion/deformation list,
+        and guidance is raised so the model obeys instead of animating the object.
         """
         return self._generate_with_retry(
             scene_id=scene_id,
@@ -85,6 +130,8 @@ class Generator:
             camera=camera,
             characters=characters or [],
             first_frame_path=first_frame_path,
+            negative_prompt=negative_prompt,
+            motion_lock=motion_lock,
         )
 
     def _generate_with_retry(
@@ -94,6 +141,8 @@ class Generator:
         camera: str,
         characters: list,
         first_frame_path: str | None = None,
+        negative_prompt: str = "",
+        motion_lock: bool = False,
     ) -> GeneratedClip:
         """Generate a clip with retry on validation failure."""
         for attempt in range(MAX_RETRIES):
@@ -103,6 +152,8 @@ class Generator:
                 camera=camera,
                 characters=characters,
                 first_frame_path=first_frame_path,
+                negative_prompt=negative_prompt,
+                motion_lock=motion_lock,
             )
             if validate_clip(clip.path) and not detect_black_frames(
                 clip.path
@@ -122,11 +173,12 @@ class Generator:
         camera: str,
         characters: list,
         first_frame_path: str | None = None,
+        negative_prompt: str = "",
+        motion_lock: bool = False,
     ) -> GeneratedClip:
         """Generate a single video clip via the GPU backend."""
-        full_prompt = prompt
-        if camera:
-            full_prompt += f", {camera}"
+        full_prompt = build_scene_prompt(prompt, camera=camera, motion_lock=motion_lock)
+        negatives = lock_negative((negative_prompt,), lock=motion_lock)
 
         endpoint = "/generate/t2v"
         payload: dict = {
@@ -134,6 +186,12 @@ class Generator:
             "resolution": self.config.gpu_backend.resolution,
             "duration": self.config.gpu_backend.clip_duration,
         }
+        if negatives:
+            payload["negative_prompt"] = negatives
+        if motion_lock:
+            # Tighter prompt adherence == less invented motion on the subject.
+            payload["guidance_scale"] = LOCKED_GUIDANCE_SCALE
+            payload["motion_lock"] = True
 
         if first_frame_path:
             endpoint = "/generate/i2v"

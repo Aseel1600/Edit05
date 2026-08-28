@@ -24,7 +24,9 @@ Output ONLY valid JSON matching this schema:
       "visual_prompt": "Detailed visual description for AI video gen.",
       "camera": "Camera movement (e.g., slow dolly forward, wide shot)",
       "narration_segment": "The portion of narration for this scene",
-      "characters": ["character_name"]
+      "characters": ["character_name"],
+      "motion_lock": false,
+      "negative_prompt": "comma separated things to avoid in this scene"
     }
   ],
   "characters": {
@@ -41,6 +43,12 @@ Rules:
 - Include camera direction for each scene
 - Narration should be engaging and match the visual pacing
 - Character descriptions must be detailed for visual consistency
+- Product/hero-object shots: add "motion_lock": true and a "negative_prompt"
+  listing unwanted motion. When motion_lock is true the subject is a frozen
+  static object — never describe the product itself moving, rotating, folding,
+  deforming or changing shape; describe only camera movement and lighting that
+  travels across it. Keep the object's design details in visual_prompt so the
+  artwork stays accurate.
 """
 
 

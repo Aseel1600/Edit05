@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="660" viewBox="0 0 1280 660" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d1013"/>
+      <stop offset="60%" stop-color="#090b0d"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </linearGradient>
+    <linearGradient id="keybeam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffd9a0" stop-opacity=".45"/>
+      <stop offset="100%" stop-color="#ffd9a0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rimbeam" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0%" stop-color="#7fd4ff" stop-opacity=".38"/>
+      <stop offset="100%" stop-color="#7fd4ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a2026"/>
+      <stop offset="100%" stop-color="#0a0d10"/>
+    </linearGradient>
+    <clipPath id="frameClip"><rect x="0" y="0" width="196" height="220" rx="8"/></clipPath>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#9fb3c8"/>
+    </marker>
+    <marker id="arrowW" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#ffd9a0"/>
+    </marker>
+    <marker id="arrowB" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#7fd4ff"/>
+    </marker>
+
+    <!-- back-view tee: body + dropped sleeves + collar + back print (units: +/-48 x, +/-44 y) -->
+    <g id="tee">
+      <polygon points="-30,-42 30,-42 48,-28 40,-4 30,-12 32,44 -32,44 -30,-12 -40,-4 -48,-28"
+               fill="#15181c" stroke="#3c454e" stroke-width="1.6"/>
+      <path d="M-13,-42 Q0,-33 13,-42" fill="none" stroke="#3c454e" stroke-width="1.6"/>
+      <circle cx="0" cy="-20" r="4.5" fill="#c9a06a"/>
+      <polygon points="-7,-15 7,-15 4,2 -4,2" fill="#8f4a3a"/>
+      <rect x="-8" y="2" width="16" height="5" fill="#2f6b3a"/>
+      <polygon points="-17,-30 -12,-25 -19,-23" fill="#cfd6dd" opacity=".8"/>
+      <polygon points="17,-30 12,-25 19,-23" fill="#cfd6dd" opacity=".8"/>
+      <circle cx="-15" cy="-13" r="7" fill="#dfe6ec" opacity=".5"/>
+      <circle cx="15" cy="-13" r="7" fill="#dfe6ec" opacity=".5"/>
+      <rect x="-26" y="16" width="52" height="16" fill="#8e1c1c" opacity=".25"/>
+      <text x="0" y="28" text-anchor="middle" font-size="13" font-weight="bold"
+            fill="#e8ecef" letter-spacing="1">NOTHING</text>
+    </g>
+  </defs>
+
+  <rect width="1280" height="660" fill="url(#bg)"/>
+
+  <text x="48" y="52" font-size="26" font-weight="bold" fill="#f2f5f7" letter-spacing=".5">BACK PRINT REVEAL — LOCKED PRODUCT, CAMERA-ONLY PULL-BACK</text>
+  <text x="48" y="78" font-size="14" fill="#8ea0b2">the T-shirt is frozen: no move, rotate, deform, fold, stretch or reshape — only the camera and the lighting change · 8.0s</text>
+  <line x1="48" y1="94" x2="1232" y2="94" stroke="#242c34"/>
+
+  <!-- ================= framing beats ================= -->
+  <text x="48" y="122" font-size="12" fill="#6f8093" letter-spacing="2">FRAMING BEATS (SAME MASTER STILL, CAMERA RECEDING)</text>
+
+  <g transform="translate(48,134)">
+    <rect width="196" height="220" rx="8" fill="#0a0d10" stroke="#2b343d"/>
+    <g clip-path="url(#frameClip)">
+      <g transform="translate(98,110) scale(3.4)"><use href="#tee"/></g>
+    </g>
+    <rect width="196" height="220" rx="8" fill="none" stroke="#ffd9a0" stroke-opacity=".3"/>
+    <text x="12" y="206" font-size="11" fill="#c9d6e2">t 0.00s</text>
+    <text x="52" y="206" font-size="11" fill="#7f90a2">print fills the frame, tack sharp</text>
+  </g>
+  <g transform="translate(264,134)">
+    <rect width="196" height="220" rx="8" fill="#0a0d10" stroke="#2b343d"/>
+    <g clip-path="url(#frameClip)"><g transform="translate(98,110) scale(2.1)"><use href="#tee"/></g></g>
+    <text x="12" y="206" font-size="11" fill="#c9d6e2">t 2.80s</text>
+    <text x="52" y="206" font-size="11" fill="#7f90a2">shoulder seams entering frame</text>
+  </g>
+  <g transform="translate(480,134)">
+    <rect width="196" height="220" rx="8" fill="#0a0d10" stroke="#2b343d"/>
+    <g clip-path="url(#frameClip)"><g transform="translate(98,110) scale(1.42)"><use href="#tee"/></g></g>
+    <text x="12" y="206" font-size="11" fill="#c9d6e2">t 5.60s</text>
+    <text x="52" y="206" font-size="11" fill="#7f90a2">whole back, sleeves, hem, collar</text>
+  </g>
+  <g transform="translate(696,134)">
+    <rect width="196" height="220" rx="8" fill="#0a0d10" stroke="#2b343d"/>
+    <g clip-path="url(#frameClip)"><g transform="translate(98,110) scale(0.98)"><use href="#tee"/></g></g>
+    <rect width="196" height="220" rx="8" fill="none" stroke="#7fd4ff" stroke-opacity=".32"/>
+    <text x="12" y="206" font-size="11" fill="#c9d6e2">t 7.20–8.00s</text>
+    <text x="96" y="206" font-size="11" fill="#7f90a2">wide hero, dead still</text>
+  </g>
+  <line x1="146" y1="378" x2="800" y2="378" stroke="#3b4855" stroke-dasharray="5 5"/>
+  <line x1="800" y1="378" x2="876" y2="378" stroke="#9fb3c8" marker-end="url(#arrow)"/>
+  <text x="146" y="368" font-size="11.5" fill="#9fb3c8">camera travel only — one straight dolly backward, constant height and angle, decelerating to a locked hold</text>
+  <text x="146" y="398" font-size="11.5" fill="#6f8093">the product never shrinks or turns: the framing changes because the camera moves</text>
+
+  <!-- ================= rig ================= -->
+  <text x="930" y="122" font-size="12" fill="#6f8093" letter-spacing="2">RIG · TOP-DOWN PLAN</text>
+  <g transform="translate(930,134)">
+    <rect width="302" height="220" rx="8" fill="#0a0d10" stroke="#2b343d"/>
+
+    <!-- key light beam (travels L to R) -->
+    <polygon points="20,26 172,84 172,140 20,62" fill="url(#keybeam)"/>
+    <rect x="12" y="16" width="26" height="16" rx="4" fill="#ffd9a0" fill-opacity=".92"/>
+    <text x="25" y="46" font-size="10" fill="#ffd9a0" text-anchor="middle">hard key</text>
+    <path d="M44,36 Q96,20 142,52" fill="none" stroke="#ffd9a0" stroke-opacity=".8" stroke-dasharray="4 4" marker-end="url(#arrowW)"/>
+    <text x="106" y="14" font-size="10" fill="#ffd9a0">sweeps across the print</text>
+
+    <!-- product -->
+    <g transform="translate(190,110)">
+      <ellipse cx="0" cy="0" rx="30" ry="28" fill="none" stroke="#4c5b6a" stroke-dasharray="3 4"/>
+      <rect x="-13" y="-19" width="26" height="38" rx="4" fill="#15181c" stroke="#5b6c7c"/>
+      <text x="0" y="-36" font-size="10.5" fill="#b9c8d6" text-anchor="middle">TEE · BACK TO LENS</text>
+      <text x="0" y="44" font-size="10.5" font-weight="bold" fill="#e05b5b" text-anchor="middle">MOTION 0</text>
+    </g>
+
+    <!-- rim / backlight from windows -->
+    <polygon points="292,74 292,150 226,132 226,92" fill="url(#rimbeam)"/>
+    <rect x="286" y="80" width="9" height="64" rx="3" fill="#7fd4ff" fill-opacity=".55"/>
+    <line x1="284" y1="112" x2="232" y2="112" stroke="#7fd4ff" stroke-opacity=".75" marker-end="url(#arrowB)"/>
+    <text x="272" y="176" font-size="10" fill="#7fd4ff" text-anchor="middle">window rim</text>
+
+    <!-- camera track -->
+    <line x1="120" y1="112" x2="26" y2="112" stroke="#9fb3c8" stroke-dasharray="6 5"/>
+    <g transform="translate(112,112)">
+      <rect x="-11" y="-9" width="22" height="18" rx="3" fill="#c9d6e2"/>
+      <polygon points="-11,-5 -20,-9 -20,9 -11,5" fill="#8fa3b6"/>
+      <text x="6" y="-14" font-size="10" fill="#c9d6e2" text-anchor="end">tight</text>
+    </g>
+    <g transform="translate(66,112)" opacity=".55"><rect x="-11" y="-9" width="22" height="18" rx="3" fill="#c9d6e2"/></g>
+    <g transform="translate(26,112)" opacity=".3"><rect x="-11" y="-9" width="22" height="18" rx="3" fill="#c9d6e2"/></g>
+    <text x="26" y="98" font-size="10" fill="#c9d6e2">wide (locked hold)</text>
+    <rect x="14" y="184" width="274" height="22" rx="4" fill="url(#floor)"/>
+    <text x="151" y="199" font-size="10" fill="#63788c" text-anchor="middle">wet concrete — specular crawl only, reflections may move</text>
+  </g>
+
+  <!-- ================= allowed / forbidden ================= -->
+  <g transform="translate(48,420)">
+    <rect width="576" height="112" rx="8" fill="#0c1116" stroke="#243044"/>
+    <text x="18" y="26" font-size="11.5" fill="#7fd4ff" letter-spacing="2">ALLOWED — THE ONLY MOTION IN FRAME</text>
+    <text x="18" y="50" font-size="12.5" fill="#c9d6e2">camera dolly backward on the lens axis · light sweep across the print ·</text>
+    <text x="18" y="68" font-size="12.5" fill="#c9d6e2">haze drift · floor reflections crawling · highlight travel along the weave</text>
+    <text x="18" y="94" font-size="11" fill="#6f8093">boundary frames are cropped from the approved product master, so the artwork cannot be redrawn</text>
+  </g>
+  <g transform="translate(656,420)">
+    <rect width="576" height="112" rx="8" fill="#130d10" stroke="#3a2230"/>
+    <text x="18" y="26" font-size="11.5" fill="#e05b5b" letter-spacing="2">FORBIDDEN — ANY ONE OF THESE KILLS THE TAKE</text>
+    <text x="18" y="50" font-size="12.5" fill="#f0c9c9">product rotate / translate / orbit · fabric flap, sway, ripple · wrinkles forming</text>
+    <text x="18" y="68" font-size="12.5" fill="#f0c9c9">or migrating · seams shifting · print warping or re-lettered · model turning</text>
+    <text x="18" y="94" font-size="11" fill="#9c7b7b">motion_lock=true: guidance ≥ 7.0 plus the frozen-subject negatives keep these out</text>
+  </g>
+
+  <text x="48" y="566" font-size="12" fill="#6f8093">Rendered from <tspan font-family="Menlo, Consolas, monospace" fill="#9fb3c8">flow.shot_presets.TSHIRT_BACK_REVEAL</tspan> — edit the preset, not this diagram:</text>
+  <rect x="48" y="580" width="470" height="32" rx="6" fill="#0a0d10" stroke="#243044"/>
+  <text x="64" y="601" font-size="13" fill="#c9d6e2" font-family="Menlo, Consolas, monospace">flow shot-card tshirt_back_reveal --json</text>
+  <text x="536" y="601" font-size="11.5" fill="#556678">QC: overlay the master at 50% on first / mid / last frame — any ghosting on the print fails the take.</text>
+</svg>

@@ -50,14 +50,25 @@ class GenerationService:
 
     def generate_video(self, prompt: str, *, mode: str = "t2v", resolution: str = "480p",
                        duration_s: int = 5, first_frame_b64: str | None = None,
-                       reference_b64: str | None = None) -> dict:
-        """Call Modal, decode the MP4 + last frame, write files, return URLs."""
+                       reference_b64: str | None = None, negative_prompt: str = "",
+                       motion_lock: bool = False) -> dict:
+        """Call Modal, decode the MP4 + last frame, write files, return URLs.
+
+        ``motion_lock`` freezes the subject (product shots): the backend receives
+        the frozen-object negatives plus a guidance floor, which stops the model
+        from inventing motion on the object. See :mod:`flow.shot_presets`.
+        """
         label = _LABELS.get(mode, "t2v")
         payload: dict = {"prompt": prompt, "resolution": resolution, "duration": duration_s}
         if first_frame_b64:
             payload["first_frame_b64"] = first_frame_b64
         if reference_b64:
             payload["reference_b64"] = reference_b64
+        if negative_prompt:
+            payload["negative_prompt"] = negative_prompt
+        if motion_lock:
+            payload["motion_lock"] = True
+            payload["guidance_scale"] = 7.0
         with httpx.Client(timeout=self.timeout) as c:
             r = c.post(self._endpoint(label), json=payload)
             r.raise_for_status()

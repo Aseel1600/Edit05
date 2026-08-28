@@ -114,16 +114,17 @@ class Pipeline:
 
         # Generate keyframes one by one; as soon as a pair is ready,
         # submit video job to the parallel generator's thread pool.
-        prompts = kf_gen._build_keyframe_prompts(shot_list)
+        specs = kf_gen._build_keyframe_specs(shot_list)
         keyframes: list[Path] = []
         video_futures: list[concurrent.futures.Future] = []
         executor = concurrent.futures.ThreadPoolExecutor(max_workers=7)
 
-        for i, prompt in enumerate(prompts):
+        for i, spec in enumerate(specs):
             path = keyframe_dir / f"keyframe_{i:04d}.png"
-            kf_gen._generate_image(prompt, path)
+            kf_gen.materialize_keyframe(spec, path)
             keyframes.append(path)
-            console.print(f"  Keyframe {i + 1}/{len(prompts)} ✓")
+            source = "master crop" if spec.get("master_still") else "generated"
+            console.print(f"  Keyframe {i + 1}/{len(specs)} ✓ ({source})")
 
             # Once we have a pair, submit video generation
             if i > 0 and i - 1 < len(shot_list.scenes):
@@ -132,6 +133,8 @@ class Pipeline:
                     "scene_id": scene.id,
                     "prompt": scene.visual_prompt,
                     "camera": scene.camera,
+                    "negative_prompt": scene.negative_prompt,
+                    "motion_lock": scene.motion_lock,
                     "start_frame": keyframes[i - 1],
                     "end_frame": keyframes[i],
                 }

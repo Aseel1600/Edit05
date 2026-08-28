@@ -97,6 +97,8 @@ The orchestrator runs on any cheap VPS. The GPU backend is a separate service th
 - **Multi-platform publishing** — TikTok, YouTube Shorts, Instagram Reels
 - **Cost-optimized** — $1-3/minute of video on A100, less with MI300X optimization
 - **AMD MI300X native** — xDiT sequence parallelism for multi-GPU generation
+- **Motion-locked product shots** — the subject stays frozen (no move/rotate/deform);
+  only the camera and the lighting travel, and the artwork is pinned to the master still
 
 ## Supported Video Models
 
@@ -274,6 +276,65 @@ clip2 = gen.generate_clip(
 the next scene for continuity. `PostProduction` then assembles clips with
 narration, captions, and music. This is the same engine the autonomous pipeline
 uses — just exposed at scene granularity for interactive tools.
+
+## Locked Product Shots (motion lock)
+
+E-commerce and fashion work has one unforgiving rule: **the product does not move**.
+Generative video disagrees — left alone it flaps fabric, migrates seams and slowly
+redraws the back print. A motion-locked scene encodes the constraint everywhere it
+matters at once:
+
+```python
+from flow.shot_presets import TSHIRT_BACK_REVEAL
+from flow.generator import Generator
+from flow.config import load_config
+
+scene = TSHIRT_BACK_REVEAL.as_scene(1)   # frozen tee, camera pulling backward
+scene.master_still = "storage/tee_back_master.png"
+
+gen = Generator(load_config("config/config.toml"))
+clip = gen.generate_clip(
+    scene.visual_prompt,
+    camera=scene.camera,
+    motion_lock=True,                    # directive + negatives + guidance >= 7.0
+    negative_prompt=scene.negative_prompt,
+)
+```
+
+With the lock on, a scene:
+
+- gets the **frozen-subject directive** appended to its prompt ("the product does
+  not move, rotate, deform, fold, stretch or change shape … only the camera and the
+  lighting change") and an artwork-fidelity clause for prints and lettering;
+- inherits the **motion/deformation negatives** (fabric flapping, seams shifting,
+  graphic warping, text changing letters, camera orbit/roll/handheld shake);
+- renders at **guidance >= 7.0**, because at default guidance the model invents
+  small motions to make a clip feel alive;
+- **does not chain** off the previous clip's last frame — chaining is how product
+  geometry creeps across cuts — and instead re-anchors on its own master still;
+- takes its **boundary keyframes as crops of that master still** instead of a fresh
+  text-to-image render, so the artwork on frame one is the artwork you approved.
+
+`flow.shot_presets.assert_no_subject_motion` refuses prompt text that asks the
+subject itself to move ("the shirt sways", "the model turns"), so a writer pass
+cannot silently break a lock — move the camera or the lights instead.
+
+Two ready-made entry points:
+
+```bash
+flow shot-card tshirt_back_reveal --json   # the exact prompt pack, pasteable
+```
+
+```jsonc
+// or through the agent / MCP tool surface
+{ "name": "apply_shot_preset",
+  "arguments": { "preset_key": "tshirt_back_reveal",
+                 "master_still_ref": "med_back_master", "duration_s": 8 } }
+```
+
+The full shot pack for the built-in preset — framing beats, lighting plan, QC
+checklist and per-model settings (Wan 2.2, Veo, Kling, Runway) — lives in
+[`docs/shots/locked-product-reveal.md`](docs/shots/locked-product-reveal.md).
 
 ## Self-Hosted vs OpenX Flow (Cloud)
 

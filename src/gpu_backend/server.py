@@ -26,6 +26,13 @@ class T2VRequest(BaseModel):
     resolution: str = "480p"
     duration: int = 5
     num_inference_steps: int = 30
+    # Frozen-subject shots (see flow.shot_presets): negatives that suppress
+    # object motion/deformation, plus tighter guidance so those instructions
+    # are obeyed. ``motion_lock`` is advisory — it raises guidance when the
+    # caller did not set it explicitly.
+    negative_prompt: str = ""
+    guidance_scale: float = 5.0
+    motion_lock: bool = False
 
 
 class I2VRequest(BaseModel):
@@ -34,6 +41,9 @@ class I2VRequest(BaseModel):
     resolution: str = "480p"
     duration: int = 5
     num_inference_steps: int = 30
+    negative_prompt: str = ""
+    guidance_scale: float = 5.0
+    motion_lock: bool = False
 
 
 class GenerationResponse(BaseModel):
@@ -82,11 +92,12 @@ async def generate_t2v(req: T2VRequest):
     with torch.inference_mode():
         output = _t2v_pipeline(
             prompt=req.prompt,
+            negative_prompt=req.negative_prompt or None,
             height=height,
             width=width,
             num_frames=num_frames,
             num_inference_steps=req.num_inference_steps,
-            guidance_scale=5.0,
+            guidance_scale=_guidance(req),
         )
 
     return _save_and_respond(output)
@@ -111,15 +122,29 @@ async def generate_i2v(req: I2VRequest):
     with torch.inference_mode():
         output = _i2v_pipeline(
             prompt=req.prompt,
+            negative_prompt=req.negative_prompt or None,
             image=first_frame,
             height=height,
             width=width,
             num_frames=num_frames,
             num_inference_steps=req.num_inference_steps,
-            guidance_scale=5.0,
+            guidance_scale=_guidance(req),
         )
 
     return _save_and_respond(output)
+
+
+def _guidance(req) -> float:
+    """Effective guidance — a locked shot never renders below 7.0.
+
+    Guidance is how hard the model sticks to the prompt; at the default it will
+    happily invent fabric motion to make a clip feel alive. Raising it is the
+    cheapest way to make "the product does not move" actually hold.
+    """
+    guidance = float(req.guidance_scale)
+    if getattr(req, "motion_lock", False):
+        return max(guidance, 7.0)
+    return guidance
 
 
 def _save_and_respond(output) -> GenerationResponse:

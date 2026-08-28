@@ -94,6 +94,10 @@ class Clip(BaseModel):
     last_frame_ref: str | None = None
     reference_images: list[str] = []
     characters: list[str] = []
+    # Motion lock: the subject is a frozen static object (product shots) — only
+    # the camera and the lighting may move. See flow.shot_presets.
+    motion_lock: bool = False
+    negative_prompt: str = ""
 
     # Timeline / trim
     source_duration_frames: int = 0

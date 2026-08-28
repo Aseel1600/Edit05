@@ -118,6 +118,9 @@ class WanServer:
                 prompt=body["prompt"],
                 resolution=body.get("resolution", "480p"),
                 duration=body.get("duration", 5),
+                negative_prompt=body.get("negative_prompt", ""),
+                guidance_scale=float(body.get("guidance_scale", 5.0)),
+                motion_lock=bool(body.get("motion_lock", False)),
             )
 
         @api.post("/generate/i2v")
@@ -130,6 +133,9 @@ class WanServer:
                 first_frame_b64=first,
                 resolution=body.get("resolution", "480p"),
                 duration=body.get("duration", 5),
+                negative_prompt=body.get("negative_prompt", ""),
+                guidance_scale=float(body.get("guidance_scale", 5.0)),
+                motion_lock=bool(body.get("motion_lock", False)),
             )
 
         # FLF2V conditions on a first frame (last-frame anchoring is best-effort
@@ -141,22 +147,26 @@ class WanServer:
 
     def _generate_t2v(
         self, prompt: str, resolution: str = "480p", duration: int = 5,
-        num_inference_steps: int = 30,
+        num_inference_steps: int = 30, negative_prompt: str = "",
+        guidance_scale: float = 5.0, motion_lock: bool = False,
     ) -> dict:
         import torch
 
         height, width = _resolution_to_dims(resolution)
         with torch.inference_mode():
             output = self.t2v(
-                prompt=prompt, height=height, width=width,
+                prompt=prompt, negative_prompt=negative_prompt or None,
+                height=height, width=width,
                 num_frames=duration * 16, num_inference_steps=num_inference_steps,
-                guidance_scale=5.0,
+                guidance_scale=_effective_guidance(guidance_scale, motion_lock),
             )
         return self._save_output(output)
 
     def _generate_i2v(
         self, prompt: str, first_frame_b64: str, resolution: str = "480p",
         duration: int = 5, num_inference_steps: int = 30,
+        negative_prompt: str = "", guidance_scale: float = 5.0,
+        motion_lock: bool = False,
     ) -> dict:
         import torch
         from PIL import Image
@@ -167,9 +177,10 @@ class WanServer:
         first_frame = first_frame.resize((width, height))
         with torch.inference_mode():
             output = self.i2v(
-                prompt=prompt, image=first_frame, height=height, width=width,
+                prompt=prompt, negative_prompt=negative_prompt or None,
+                image=first_frame, height=height, width=width,
                 num_frames=duration * 16, num_inference_steps=num_inference_steps,
-                guidance_scale=5.0,
+                guidance_scale=_effective_guidance(guidance_scale, motion_lock),
             )
         return self._save_output(output)
 
@@ -194,6 +205,20 @@ class WanServer:
             "video_b64": base64.b64encode(video_path.read_bytes()).decode(),
             "last_frame_b64": base64.b64encode(last_frame_path.read_bytes()).decode(),
         }
+
+
+LOCKED_MIN_GUIDANCE = 7.0
+
+
+def _effective_guidance(guidance_scale: float, motion_lock: bool) -> float:
+    """Guidance actually used — a frozen-subject shot never renders below 7.0.
+
+    At the default guidance the model invents small motions to make a clip feel
+    alive, which is precisely what a locked product shot forbids.
+    """
+    if motion_lock:
+        return max(float(guidance_scale), LOCKED_MIN_GUIDANCE)
+    return float(guidance_scale)
 
 
 def _resolution_to_dims(resolution: str) -> tuple[int, int]:

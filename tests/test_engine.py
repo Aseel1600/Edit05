@@ -13,10 +13,12 @@ def test_generate_clip_delegates_and_passes_conditioning(monkeypatch):
     g = Generator(Config())
     captured: dict = {}
 
-    def fake_retry(*, scene_id, prompt, camera, characters, first_frame_path=None):
+    def fake_retry(*, scene_id, prompt, camera, characters, first_frame_path=None,
+                   negative_prompt="", motion_lock=False):
         captured.update(
             scene_id=scene_id, prompt=prompt, camera=camera,
             characters=characters, first_frame_path=first_frame_path,
+            negative_prompt=negative_prompt, motion_lock=motion_lock,
         )
         return GeneratedClip(
             scene_id=scene_id, path="clip.mp4", duration=5,
@@ -36,6 +38,25 @@ def test_generate_clip_delegates_and_passes_conditioning(monkeypatch):
     assert captured["prompt"] == "a sunset over the ocean"
     assert captured["first_frame_path"] == "prev_last.png"  # i2v conditioning
     assert captured["camera"] == "slow dolly"
+    assert captured["motion_lock"] is False  # ordinary scene: subject may move
+    assert captured["negative_prompt"] == ""
+
+
+def test_generate_clip_forwards_motion_lock(monkeypatch):
+    """A locked clip carries the lock + negatives down to the renderer."""
+    g = Generator(Config())
+    captured: dict = {}
+
+    def fake_retry(**kw):
+        captured.update(kw)
+        return GeneratedClip(scene_id=kw["scene_id"], path="c.mp4", duration=5)
+
+    monkeypatch.setattr(g, "_generate_with_retry", fake_retry)
+    g.generate_clip("a tee on a mannequin", camera="slow dolly out",
+                    motion_lock=True, negative_prompt="extra sleeves")
+
+    assert captured["motion_lock"] is True
+    assert captured["negative_prompt"] == "extra sleeves"  # merged downstream
 
 
 def test_generate_clip_defaults_no_conditioning(monkeypatch):

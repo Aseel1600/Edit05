@@ -78,7 +78,12 @@ def set_narration(ctx: ToolContext, args: dict) -> dict:
                 "default": "replace"},
        "scenes": {"type": "array",
                   "description": "ordered shots",
-                  "items": {"type": "object"}}},
+                  "items": {"type": "object",
+                            "description": "{prompt, duration_s?, narration?, "
+                                           "characters?, motion_lock?, "
+                                           "negative_prompt?} — motion_lock: true "
+                                           "freezes the subject for product shots "
+                                           "(camera + lighting only may move)"}}},
       mutating=True)
 def plan_video(ctx: ToolContext, args: dict) -> dict:
     p = ctx.project
@@ -95,6 +100,10 @@ def plan_video(ctx: ToolContext, args: dict) -> dict:
             visual_prompt=spec.get("prompt", ""),
             narration_segment=spec.get("narration", ""),
             characters=spec.get("characters", []),
+            # motion_lock keeps the subject frozen (product shots): only the
+            # camera and lights move. See flow.shot_presets.
+            motion_lock=bool(spec.get("motion_lock", False)),
+            negative_prompt=spec.get("negative_prompt", ""),
             source_duration_frames=frames,
             out_frame=frames,
             status=ClipStatus.pending,

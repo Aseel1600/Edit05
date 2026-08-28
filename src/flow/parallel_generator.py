@@ -13,6 +13,11 @@ from rich.progress import Progress, SpinnerColumn, TextColumn
 
 from flow.config import Config
 from flow.schemas import GeneratedClip, ShotList
+from flow.shot_presets import (
+    LOCKED_GUIDANCE_SCALE,
+    build_scene_prompt,
+    lock_negative,
+)
 from flow.validation import detect_black_frames, validate_clip
 
 console = Console()
@@ -51,6 +56,8 @@ class ParallelGenerator:
                 "scene_id": scene.id,
                 "prompt": scene.visual_prompt,
                 "camera": scene.camera,
+                "negative_prompt": scene.negative_prompt,
+                "motion_lock": scene.motion_lock,
                 "start_frame": keyframes[i],
                 "end_frame": keyframes[i + 1],
             })
@@ -107,20 +114,30 @@ class ParallelGenerator:
             job["end_frame"].read_bytes()
         ).decode()
 
-        full_prompt = job["prompt"]
-        if job["camera"]:
-            full_prompt += f", {job['camera']}"
+        locked = bool(job.get("motion_lock"))
+        full_prompt = build_scene_prompt(
+            job["prompt"], camera=job.get("camera", ""), motion_lock=locked
+        )
+        payload: dict = {
+            "prompt": full_prompt,
+            "first_frame": start_b64,
+            "last_frame": end_b64,
+            "resolution": self.config.gpu_backend.resolution,
+            "duration": self.config.gpu_backend.clip_duration,
+        }
+        negatives = lock_negative(
+            (job.get("negative_prompt", ""),), lock=locked
+        )
+        if negatives:
+            payload["negative_prompt"] = negatives
+        if locked:
+            payload["guidance_scale"] = LOCKED_GUIDANCE_SCALE
+            payload["motion_lock"] = True
 
         with httpx.Client(timeout=600) as client:
             resp = client.post(
                 f"{self.backend_url.rstrip('/')}/generate/flf2v",
-                json={
-                    "prompt": full_prompt,
-                    "first_frame": start_b64,
-                    "last_frame": end_b64,
-                    "resolution": self.config.gpu_backend.resolution,
-                    "duration": self.config.gpu_backend.clip_duration,
-                },
+                json=payload,
                 headers={
                     "Authorization": (
                         f"Bearer {self.config.gpu_backend.api_key}"
